@@ -2,6 +2,7 @@
 
 namespace DreamFactory\Core\Agents\Models;
 
+use DreamFactory\Core\Agents\Support\OldKeys;
 use DreamFactory\Core\Models\App;
 use DreamFactory\Core\Models\BaseSystemModel;
 use DreamFactory\Core\Models\Role;
@@ -175,6 +176,12 @@ class Agent extends BaseSystemModel
         return 'agent:' . $this->id;
     }
 
+    /** The agent id in a backing App's name (see backingAppName()), null for any other app. */
+    public static function idFromAppName(?string $name): ?int
+    {
+        return preg_match('/^agent:(\d+)$/D', (string) $name, $m) ? (int) $m[1] : null;
+    }
+
     /** True once key_issued_at + key_ttl_hours has elapsed. */
     public function keyExpired(): bool
     {
@@ -217,6 +224,10 @@ class Agent extends BaseSystemModel
 
     public function removeBackingApp(): void
     {
-        App::whereName($this->backingAppName())->delete();
+        // Through the model, so the app's deleted event runs.
+        foreach (App::whereName($this->backingAppName())->get() as $app) {
+            $app->delete();
+            OldKeys::remember($app, $app->api_key, $this->name);
+        }
     }
 }

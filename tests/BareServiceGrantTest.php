@@ -32,6 +32,10 @@ class BareServiceGrantTest extends \DreamFactory\Core\Testing\TestCase
     public function tearDown(): void
     {
         $this->cleanup();
+        // Services close their connections when they go, and need the application for it.
+        $this->app->forgetInstance('df.service');
+        \ServiceManager::clearResolvedInstance('df.service');
+        gc_collect_cycles();
         parent::tearDown();
     }
 
