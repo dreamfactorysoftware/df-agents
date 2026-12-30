@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace DreamFactory\Core\Agents\Commands;
 
 use DreamFactory\Core\Agents\Models\AgentActivityLedger;
+use DreamFactory\Core\Agents\Support\OldKeys;
+use DreamFactory\Core\Agents\Support\ToolCallNotes;
 use Illuminate\Console\Command;
 
 /**
@@ -67,7 +69,12 @@ class PruneLedger extends Command
             }
         }
 
-        $this->info("Pruned {$deleted} agent activity ledger rows older than {$days} days.");
+        // A key nobody can find in the log any more needs no name either.
+        $keys = OldKeys::prune($cutoff);
+
+        ToolCallNotes::prune($cutoff);
+
+        $this->info("Pruned {$deleted} agent activity ledger rows and {$keys} old API keys older than {$days} days.");
         return self::SUCCESS;
     }
 }
